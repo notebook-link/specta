@@ -35,12 +35,13 @@ import {
   ISpectaSnapshotData,
   SPECTA_SNAPSHOT_KEY,
   WIDGET_STATE_MIMETYPE,
+  WIDGET_VIEW_MIMETYPE,
   parseSnapshot,
   snapshotHash
 } from './snapshot';
 
 import { ISignal, Signal } from '@lumino/signaling';
-import { INotebookContent } from '@jupyterlab/nbformat';
+import { INotebookContent, IOutput } from '@jupyterlab/nbformat';
 import { IAppModel, ISpectaAppConfig, ISpectaSnapshotStatus } from './token';
 
 export class AppModel implements IAppModel {
@@ -185,7 +186,8 @@ export class AppModel implements IAppModel {
         editorServices: this.options.editorServices
       });
       (this.options.tracker as any).add(this._notebookPanel);
-      await this._sandboxContext.sessionContext.initialize();
+      // Render the saved outputs while the kernel starts
+      this._sessionReady = this._sandboxContext.sessionContext.initialize();
     }
     this._snapshotChanged.emit();
   }
@@ -221,9 +223,20 @@ export class AppModel implements IAppModel {
         }
 
         const outputareamodel = new OutputAreaModel({ trusted: true });
+        const outputs = (cellModelJson.outputs ?? []) as IOutput[];
 
-        if (this._staticRender && cellModelJson.outputs) {
-          outputareamodel.fromJSON(cellModelJson.outputs as any);
+        let savedOutput: SimplifiedOutputArea | undefined;
+        if (this._staticRender) {
+          outputareamodel.fromJSON(outputs);
+        } else if (
+          cellConfig.showOutput &&
+          outputs.length &&
+          !Private.hasWidgetView(outputs)
+        ) {
+          savedOutput = new SimplifiedOutputArea({
+            model: new OutputAreaModel({ trusted: true, values: outputs }),
+            rendermime: this.options.rendermime
+          });
         }
         const out = new SimplifiedOutputArea({
           model: outputareamodel,
@@ -234,6 +247,7 @@ export class AppModel implements IAppModel {
           cellIdentity: cellModel.id,
           cell: out,
           sourceCell,
+          savedOutput,
           cellConfig,
           info
         });
@@ -343,6 +357,7 @@ export class AppModel implements IAppModel {
     } else {
       await this._kernelReady.promise;
     }
+    await this._sessionReady;
     const output = outputWrapper.cellOutput as SimplifiedOutputArea;
 
     const source = cell.sharedModel.source;
@@ -408,6 +423,7 @@ export class AppModel implements IAppModel {
   }
 
   private _kernelReady = new PromiseDelegate<void>();
+  private _sessionReady: Promise<unknown> = Promise.resolve();
 
   private _notebookPanel?: NotebookPanel;
   private _sandboxContext?: DocumentRegistry.IContext<INotebookModel>;
@@ -448,5 +464,11 @@ namespace Private {
     for (let i = 0; i < elements.length; i++) {
       elements[i].remove();
     }
+  }
+
+  export function hasWidgetView(outputs: IOutput[]): boolean {
+    return outputs.some(
+      output => (output.data as any)?.[WIDGET_VIEW_MIMETYPE] !== undefined
+    );
   }
 }
