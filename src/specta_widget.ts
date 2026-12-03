@@ -212,6 +212,19 @@ export class AppWidget extends Panel implements IAppWidget {
     return snapshot.timestamp;
   }
 
+  async saveHtml(): Promise<void> {
+    if (this._model.resyncSandbox()) {
+      await this.rerender();
+    }
+    const outputs = this._outputs;
+    await Promise.all(outputs.map(el => el.executionDone));
+    if (outputs !== this._outputs) {
+      return;
+    }
+    await nextFrame();
+    await this._model.saveHtmlToFile(this._host.node);
+  }
+
   protected onCloseRequest(msg: Message): void {
     this._model.dispose();
     super.onCloseRequest(msg);

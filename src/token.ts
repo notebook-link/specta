@@ -205,6 +205,11 @@ export interface IAppModel extends IDisposable {
    * Save static rendering preference to the notebook metadata
    */
   setEnableStaticRendering(value: boolean): Promise<void>;
+
+  /**
+   * Save the rendered view as `<notebook path>.html`
+   */
+  saveHtmlToFile(node: HTMLElement): Promise<void>;
 }
 
 export interface IAppWidget extends Widget {
@@ -259,6 +264,11 @@ export interface IAppWidget extends Widget {
    * Returns the snapshot timestamp, or `undefined` if nothing was saved.
    */
   saveSnapshot(): Promise<number | undefined>;
+
+  /**
+   * Save the current outputs as a static HTML page next to the notebook.
+   */
+  saveHtml(): Promise<void>;
 }
 
 export interface ISpectaTopbarWidget {

@@ -12,6 +12,7 @@ import {
   IEditorMimeTypeService,
   IEditorServices
 } from '@jupyterlab/codeeditor';
+import { PathExt } from '@jupyterlab/coreutils';
 import { DocumentRegistry } from '@jupyterlab/docregistry';
 import {
   CellList,
@@ -36,6 +37,7 @@ import {
   SPECTA_SNAPSHOT_KEY,
   WIDGET_STATE_MIMETYPE,
   parseSnapshot,
+  renderHtml,
   snapshotHash
 } from './snapshot';
 
@@ -382,6 +384,18 @@ export class AppModel implements IAppModel {
     await this.options.context.save();
     this.options.context.model.dirty = false;
     this._snapshotChanged.emit();
+  }
+
+  async saveHtmlToFile(node: HTMLElement): Promise<void> {
+    const content = renderHtml({
+      node,
+      title: PathExt.basename(this._filePath)
+    });
+    await this._manager.contents.save(`${this.options.context.path}.html`, {
+      type: 'file',
+      format: 'text',
+      content
+    });
   }
 
   async deleteSnapshot(): Promise<void> {

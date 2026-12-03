@@ -112,6 +112,12 @@ In the Specta app the **Static rendering** dropdown and the cache buttons are hi
 
 Static rendering applies to notebooks. Other Jupyter-supported files rendered by Specta's clean viewer do not execute code and so have no cache to save.
 
+#### Saving an HTML page
+
+The **Static rendering** section of the preview also has a **Save HTML page** button. It waits for the notebook to finish executing, then saves a static copy of the rendered document next to the notebook, with the same name followed by `.html` (`analysis.ipynb` → `analysis.ipynb.html`). An existing file with that name is replaced.
+
+The page is a single HTML file that can be shown to readers instead of running the notebook. Its scripts are removed: widgets look as they did on screen but can't be used. Like the cache buttons, it is only available in the preview.
+
 ## Specta Configuration
 
 ### Available layouts
