@@ -1,7 +1,9 @@
-import { IThemeManager } from '@jupyterlab/apputils';
-import { IChangedArgs } from '@jupyterlab/coreutils';
+import { PageConfig, URLExt } from '@jupyterlab/coreutils';
 import { SimplifiedOutputArea } from '@jupyterlab/outputarea';
 
+import templateUrl from '../../style/page.html';
+import darkTheme from '../../style/themes/dark.raw.css';
+import lightTheme from '../../style/themes/light.raw.css';
 import type { SpectaCellOutput } from '../specta_cell_output';
 import { collectWidgetState } from './capture';
 import {
@@ -23,57 +25,59 @@ export async function renderHtml(options: {
   node: HTMLElement;
   outputs: SpectaCellOutput[];
   title: string;
-  themeManager?: IThemeManager;
+  hash: string;
 }): Promise<string> {
-  const { node, outputs, title, themeManager } = options;
+  const { node, outputs, title, hash } = options;
   const clone = node.cloneNode(true) as HTMLElement;
   Private.copyCanvases(node, clone);
   const widgetState = await Private.restoreOutputs(node, clone, outputs);
-  const themes = await Private.captureThemes(node, themeManager);
-  const common = themes[0].sheets.filter(sheet =>
-    themes.every(theme => theme.sheets.includes(sheet))
-  );
+  const { common, themes } = Private.captureThemes();
+  const response = await fetch(templateUrl);
+  if (!response.ok) {
+    throw new Error(`Failed to read the page template: ${response.status}`);
+  }
 
-  const head = [
-    '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${Private.escape(title)}</title>`,
+  const styles = [
     '<style>',
     ...Private.css(common),
     'html, body { height: auto; overflow: auto; }',
+    `body { background: ${Private.background(node)} !important; }`,
     '</style>',
-    ...themes.map((theme, index) => Private.themeStyle(theme, common, !index))
+    ...themes.map((theme, index) => Private.themeStyle(theme, !index))
   ];
-  if (widgetState) {
-    head.push(
-      `<script src="${REQUIREJS_URL}"></script>`,
-      // The base can't be the page URL in JupyterLab's HTML viewer (blob:)
-      `<script>require.config({ baseUrl: '${EMBED_DIR}' });</script>`,
-      `<script src="${EMBED_DIR}embed-amd.js"></script>`,
-      Private.script(WIDGET_STATE_MIMETYPE, widgetState)
-    );
-  }
+  const scripts = widgetState
+    ? [
+        `<script src="${REQUIREJS_URL}"></script>`,
+        `<script>require.config({ baseUrl: '${EMBED_DIR}' });</script>`,
+        `<script src="${EMBED_DIR}embed-amd.js"></script>`,
+        Private.script(WIDGET_STATE_MIMETYPE, widgetState)
+      ]
+    : [];
 
-  // Its style is in the :root rule of each theme
   const html = Private.readAttributes(document.documentElement);
   delete html.style;
 
-  const body = [clone.outerHTML];
-  if (themes.length > 1) {
-    body.push(Private.themeScript(themes));
-  }
+  return Private.fill(await response.text(), {
+    htmlAttributes: Private.attributes(html),
+    hash,
+    title: Private.escape(title),
+    styles: styles.join('\n'),
+    scripts: scripts.join('\n'),
+    bodyAttributes: Private.attributes(themes[0].body),
+    content: clone.outerHTML,
+    themeScript: themes.length > 1 ? Private.themeScript(themes) : ''
+  });
+}
 
-  return [
-    '<!DOCTYPE html>',
-    `<html${Private.attributes(html)}>`,
-    '<head>',
-    ...head,
-    '</head>',
-    `<body${Private.attributes(themes[0].body)}>`,
-    ...body,
-    '</body>',
-    '</html>'
-  ].join('\n');
+/**
+ * The notebook hash in a page Specta saved, null if Specta didn't save it.
+ */
+export function readHtmlHash(content: string): string | null {
+  const page = new DOMParser().parseFromString(content, 'text/html');
+  return (
+    page.querySelector('meta[name="specta-hash"]')?.getAttribute('content') ??
+    null
+  );
 }
 
 namespace Private {
@@ -140,85 +144,50 @@ namespace Private {
 
   export interface ITheme {
     name: 'light' | 'dark';
-    sheets: CSSStyleSheet[];
-    // The <html> style, the theme variables: JupyterLab's HTML viewer drops it
-    root: string;
+    rules: string[];
     body: Record<string, string>;
-    background: string;
   }
 
-  // The current theme, then the preferred one of the other kind if any
-  export async function captureThemes(
-    node: Element,
-    manager?: IThemeManager
-  ): Promise<ITheme[]> {
-    const themes = [captureTheme(node)];
-    const current = manager?.theme;
-    if (!manager || !current) {
-      return themes;
-    }
-    const other = manager.isLight(current)
-      ? manager.preferredDarkTheme
-      : manager.preferredLightTheme;
-    if (
-      !other ||
-      !manager.themes.includes(other) ||
-      manager.isLight(other) === manager.isLight(current)
-    ) {
-      return themes;
-    }
-    // Only the current theme is loaded: switch to the other one to read it
-    try {
-      await setTheme(manager, other);
-      themes.push(captureTheme(node));
-    } finally {
-      await setTheme(manager, current);
-    }
-    return themes;
-  }
-
-  export function captureTheme(node: Element): ITheme {
-    return {
-      name: document.body.dataset.jpThemeLight === 'false' ? 'dark' : 'light',
-      sheets: Array.from(document.styleSheets),
-      root: document.documentElement.style.cssText,
-      body: readAttributes(document.body),
-      background: background(node)
-    };
-  }
-
-  export function setTheme(
-    manager: IThemeManager,
-    name: string
-  ): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const changed = (
-        sender: IThemeManager,
-        args: IChangedArgs<string, string | null>
-      ) => {
-        if (args.newValue === name) {
-          manager.themeChanged.disconnect(changed);
-          requestAnimationFrame(() => resolve());
+  // The current theme, from the page, then JupyterLab's of the other kind
+  export function captureThemes(): {
+    common: CSSStyleSheet[];
+    themes: ITheme[];
+  } {
+    const url = URLExt.join(
+      PageConfig.getBaseUrl(),
+      PageConfig.getOption('themesUrl')
+    );
+    const isTheme = (sheet: CSSStyleSheet) =>
+      Boolean(sheet.href?.startsWith(`${url}/`));
+    const sheets = Array.from(document.styleSheets);
+    const common = sheets.filter(sheet => !isTheme(sheet));
+    const light = document.body.dataset.jpThemeLight !== 'false';
+    const themes: ITheme[] = [
+      {
+        name: light ? 'light' : 'dark',
+        rules: [
+          ...css(sheets.filter(isTheme)),
+          `:root { ${document.documentElement.style.cssText} }`
+        ],
+        body: readAttributes(document.body)
+      },
+      // Only current theme is loaded, the other one comes with Specta
+      {
+        name: light ? 'dark' : 'light',
+        rules: [light ? darkTheme : lightTheme],
+        body: {
+          'data-jp-theme-light': String(!light),
+          'data-jp-theme-name': light ? 'JupyterLab Dark' : 'JupyterLab Light'
         }
-      };
-      manager.themeChanged.connect(changed);
-      manager.setTheme(name).catch(reject);
-    });
+      }
+    ];
+    return { common, themes };
   }
 
   // Only the saved theme shows until the page script picks one
-  export function themeStyle(
-    theme: ITheme,
-    common: CSSStyleSheet[],
-    saved: boolean
-  ): string {
-    const rules = [
-      ...css(theme.sheets.filter(sheet => !common.includes(sheet))),
-      `:root { ${theme.root} }`,
-      `body { background: ${theme.background} !important; }`
-    ];
+  export function themeStyle(theme: ITheme, saved: boolean): string {
     const media = saved ? '' : ' media="not all"';
-    return `<style data-theme="${theme.name}"${media}>\n${rules.join('\n')}\n</style>`;
+    return `<style data-theme="${theme.name}"${media}>\n${theme.rules.join('\n')}\n</style>`;
   }
 
   // Shows the theme the host asks for, like JupyterLite
@@ -271,13 +240,27 @@ namespace Private {
   }
 
   export function background(node: Element): string {
+    let color = 'none';
     for (let el: Element | null = node; el; el = el.parentElement) {
-      const color = getComputedStyle(el).backgroundColor;
-      if (color !== 'rgba(0, 0, 0, 0)') {
-        return color;
+      const value = getComputedStyle(el).backgroundColor;
+      if (value !== 'rgba(0, 0, 0, 0)') {
+        color = value;
+        break;
       }
     }
-    return 'none';
+    const probe = document.body.appendChild(document.createElement('div'));
+    try {
+      for (let i = 0; i < 5; i++) {
+        const variable = `var(--jp-layout-color${i})`;
+        probe.style.background = variable;
+        if (getComputedStyle(probe).backgroundColor === color) {
+          return variable;
+        }
+      }
+    } finally {
+      probe.remove();
+    }
+    return color;
   }
 
   export function readAttributes(element: Element): Record<string, string> {
@@ -300,6 +283,14 @@ namespace Private {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  // Puts the values in the {{name}} slots of the template
+  export function fill(
+    template: string,
+    values: Record<string, string>
+  ): string {
+    return template.replace(/{{(\w+)}}/g, (_, name) => values[name]);
   }
 
   export function script(type: string, data: unknown): string {

@@ -84,8 +84,7 @@ export function registerDocumentFactory(options: {
     mimeTypeService: editorServices.mimeTypeService,
     editorServices,
     spectaLayoutRegistry,
-    kernelSpecManager,
-    themeManager
+    kernelSpecManager
   });
   const widgetFactory = new NotebookGridWidgetFactory({
     name: factoryName,

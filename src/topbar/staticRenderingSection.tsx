@@ -9,13 +9,13 @@ type ISnapshotState = {
   staticRender: boolean;
   enabled: boolean;
 };
-const StatusLine = (props: { children: React.ReactNode }) => (
+export const StatusLine = (props: { children: React.ReactNode }) => (
   <div style={{ flexGrow: 1, display: 'flex', alignItems: 'center' }}>
     {props.children}
   </div>
 );
 
-const formatTimestamp = (timestamp?: number) => {
+export const formatTimestamp = (timestamp?: number) => {
   if (!timestamp) {
     return 'Unavailable';
   }
@@ -46,7 +46,6 @@ export const StaticRenderingSection = (props: {
     readSnapshotState(model)
   );
   const [creatingSnapshot, setCreatingSnapshot] = useState(false);
-  const [savingHtml, setSavingHtml] = useState(false);
   const {
     status: snapshotStatus,
     timestamp: currentTimestamp,
@@ -123,18 +122,6 @@ export const StaticRenderingSection = (props: {
       setCreatingSnapshot(false);
     }
   }, [spectaWidget, isStaticRendering, askConfirmation]);
-
-  const saveHtml = useCallback(async () => {
-    if (savingHtml) {
-      return;
-    }
-    setSavingHtml(true);
-    try {
-      await spectaWidget?.saveHtml();
-    } finally {
-      setSavingHtml(false);
-    }
-  }, [spectaWidget, savingHtml]);
 
   // `staticRender` is fixed when the document is opened, so enabling the
   // setting does not switch the view that is already on screen. Only warn once
@@ -238,7 +225,7 @@ export const StaticRenderingSection = (props: {
             style={{
               cursor:
                 snapshotStatus === 'not-exist' ? 'not-allowed' : 'pointer',
-              flexGrow: 1,
+              flex: 1,
               opacity: snapshotStatus === 'not-exist' ? 0.5 : 1
             }}
           >
@@ -252,7 +239,7 @@ export const StaticRenderingSection = (props: {
                 isStaticRendering || creatingSnapshot
                   ? 'not-allowed'
                   : 'pointer',
-              flexGrow: 1,
+              flex: 1,
               opacity: isStaticRendering || creatingSnapshot ? 0.5 : 1
             }}
             disabled={isStaticRendering || creatingSnapshot}
@@ -265,22 +252,6 @@ export const StaticRenderingSection = (props: {
             {creatingSnapshot ? 'Saving...' : 'Save cache'}
           </button>
         </div>
-        {!isSpectaApp && (
-          <div style={{ display: 'flex', marginBottom: '4px' }}>
-            <button
-              className="jp-mod-styled jp-mod-accept"
-              onClick={saveHtml}
-              style={{
-                cursor: savingHtml ? 'not-allowed' : 'pointer',
-                flexGrow: 1,
-                opacity: savingHtml ? 0.5 : 1
-              }}
-              disabled={savingHtml}
-            >
-              {savingHtml ? 'Saving...' : 'Save HTML page'}
-            </button>
-          </div>
-        )}
         {spectaWidget && isStaticRendering && (
           <div style={{ display: 'flex', justifyContent: 'center' }}>
             <button

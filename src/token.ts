@@ -109,6 +109,15 @@ export interface ISpectaWidget {
  */
 export type ISpectaSnapshotStatus = 'out-of-sync' | 'in-sync' | 'not-exist';
 
+/**
+ * The state of the HTML page next to the notebook. `not-specta` when the file
+ * there wasn't saved by Specta.
+ */
+export interface ISpectaHtmlStatus {
+  status: ISpectaSnapshotStatus | 'not-specta';
+  lastModified?: string;
+}
+
 export interface IAppModel extends IDisposable {
   /**
    * The rendermime registry the preview renders outputs with.
@@ -210,6 +219,16 @@ export interface IAppModel extends IDisposable {
    * Save the rendered view as `<notebook path>.html`
    */
   saveHtmlToFile(node: HTMLElement, outputs: SpectaCellOutput[]): Promise<void>;
+
+  /**
+   * Whether the HTML page exists and matches the current notebook sources.
+   */
+  htmlStatus(): Promise<ISpectaHtmlStatus>;
+
+  /**
+   * Delete the HTML page.
+   */
+  deleteHtmlFile(): Promise<void>;
 }
 
 export interface IAppWidget extends Widget {
