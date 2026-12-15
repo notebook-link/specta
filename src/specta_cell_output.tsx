@@ -53,9 +53,18 @@ export class SpectaCellOutput extends Panel {
     if (info.cellModel?.cell_type === 'code') {
       if (savedOutput) {
         savedOutput.addClass('specta-item-widget');
+        // Fades in from the saved output when shown
+        cell.addClass('specta-kernel-output');
         cell.hide();
-        content.addWidget(savedOutput);
-        this._placeholder = savedOutput;
+        const saved = new Panel();
+        saved.addClass('specta-saved-output');
+        saved.addWidget(savedOutput);
+        const spinner = new Widget();
+        spinner.addClass('specta-saved-output-spinner');
+        spinner.node.title = 'Executing cell';
+        saved.addWidget(spinner);
+        content.addWidget(saved);
+        this._placeholder = saved;
       } else if (showOutput) {
         this._placeholder = ReactWidget.create(<RandomSkeleton />);
         this._placeholder.addClass('specta-cell-placeholder');
