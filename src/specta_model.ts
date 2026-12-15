@@ -33,14 +33,16 @@ import { SpectaCellOutput } from './specta_cell_output';
 import { emitResizeEvent, readCellConfig } from './tool';
 import {
   ISpectaSnapshotData,
+  IWidgetManagerState,
   SPECTA_SNAPSHOT_KEY,
   WIDGET_STATE_MIMETYPE,
+  WIDGET_VIEW_MIMETYPE,
   parseSnapshot,
   snapshotHash
 } from './snapshot';
 
 import { ISignal, Signal } from '@lumino/signaling';
-import { INotebookContent } from '@jupyterlab/nbformat';
+import { INotebookContent, IOutput } from '@jupyterlab/nbformat';
 import { IAppModel, ISpectaAppConfig, ISpectaSnapshotStatus } from './token';
 
 export class AppModel implements IAppModel {
@@ -96,6 +98,8 @@ export class AppModel implements IAppModel {
     this._isDisposed = true;
     this._sandboxContext?.dispose();
     this._notebookPanel?.dispose();
+    this._savedWidgetPanel?.context.dispose();
+    this._savedWidgetPanel?.dispose();
     Signal.clearData(this);
   }
 
@@ -159,24 +163,10 @@ export class AppModel implements IAppModel {
       } as any;
 
       this._sandboxContext.model.fromJSON(notebookModel);
-      this._notebookPanel = createNotebookPanel({
-        context: this._sandboxContext!,
-        rendermime: this.options.rendermime,
-        editorServices: this.options.editorServices
-      });
-      await this._sandboxContext.sessionContext.initialize();
-
-      (this._sandboxContext.sessionContext as any)._session = {
-        dispose: () => {},
-        kernel: {
-          id: UUID.uuid4(),
-          registerCommTarget: () => {},
-          handleComms: false,
-          requestCommInfo: async () => ({ content: { status: undefined } })
-        }
-      };
-
-      (this.options.tracker as any).add(this._notebookPanel);
+      this._notebookPanel = await this._createStaticPanel(
+        this._sandboxContext,
+        this.options.rendermime
+      );
     } else {
       this.resyncSandbox();
       this._notebookPanel = createNotebookPanel({
@@ -185,7 +175,23 @@ export class AppModel implements IAppModel {
         editorServices: this.options.editorServices
       });
       (this.options.tracker as any).add(this._notebookPanel);
-      await this._sandboxContext.sessionContext.initialize();
+      // Render the saved outputs while the kernel starts
+      this._sessionReady = this._sandboxContext.sessionContext.initialize();
+      const widgets = this._sandboxContext.model.getMetadata('widgets');
+      if (widgets?.[WIDGET_STATE_MIMETYPE]) {
+        // Render saved widgets from their saved state, like static rendering
+        const context = await createNotebookContext({
+          manager: this._manager,
+          kernelPreference: { shouldStart: false, canStart: false },
+          filePath: this._filePath
+        });
+        context.model.setMetadata('widgets', widgets);
+        this._savedWidgets = widgets[WIDGET_STATE_MIMETYPE];
+        this._savedWidgetPanel = await this._createStaticPanel(
+          context,
+          this.options.rendermime.clone()
+        );
+      }
     }
     this._snapshotChanged.emit();
   }
@@ -221,9 +227,22 @@ export class AppModel implements IAppModel {
         }
 
         const outputareamodel = new OutputAreaModel({ trusted: true });
+        const outputs = (cellModelJson.outputs ?? []) as IOutput[];
 
-        if (this._staticRender && cellModelJson.outputs) {
-          outputareamodel.fromJSON(cellModelJson.outputs as any);
+        let savedOutput: SimplifiedOutputArea | undefined;
+        if (this._staticRender) {
+          outputareamodel.fromJSON(outputs);
+        } else if (
+          cellConfig.showOutput &&
+          outputs.length &&
+          Private.hasSavedState(outputs, this._savedWidgets)
+        ) {
+          savedOutput = new SimplifiedOutputArea({
+            model: new OutputAreaModel({ trusted: true, values: outputs }),
+            rendermime:
+              this._savedWidgetPanel?.content.rendermime ??
+              this.options.rendermime
+          });
         }
         const out = new SimplifiedOutputArea({
           model: outputareamodel,
@@ -234,6 +253,7 @@ export class AppModel implements IAppModel {
           cellIdentity: cellModel.id,
           cell: out,
           sourceCell,
+          savedOutput,
           cellConfig,
           info
         });
@@ -343,6 +363,7 @@ export class AppModel implements IAppModel {
     } else {
       await this._kernelReady.promise;
     }
+    await this._sessionReady;
     const output = outputWrapper.cellOutput as SimplifiedOutputArea;
 
     const source = cell.sharedModel.source;
@@ -398,6 +419,35 @@ export class AppModel implements IAppModel {
     return { ...(this.options.context.model.getMetadata('specta') ?? {}) };
   }
 
+  /**
+   * Create a panel without kernel, whose widgets are restored from the
+   * `widgets` metadata of the context's model.
+   */
+  private async _createStaticPanel(
+    context: DocumentRegistry.IContext<INotebookModel>,
+    rendermime: IRenderMimeRegistry
+  ): Promise<NotebookPanel> {
+    const panel = createNotebookPanel({
+      context,
+      rendermime,
+      editorServices: this.options.editorServices
+    });
+    await context.sessionContext.initialize();
+
+    (context.sessionContext as any)._session = {
+      dispose: () => {},
+      kernel: {
+        id: UUID.uuid4(),
+        registerCommTarget: () => {},
+        handleComms: false,
+        requestCommInfo: async () => ({ content: { status: undefined } })
+      }
+    };
+
+    (this.options.tracker as any).add(panel);
+    return panel;
+  }
+
   private _documentJson(): INotebookContent {
     const json = this.options.context.model.toJSON() as INotebookContent;
     // sandbox context does not need metadata, this is to avoid
@@ -408,9 +458,12 @@ export class AppModel implements IAppModel {
   }
 
   private _kernelReady = new PromiseDelegate<void>();
+  private _sessionReady: Promise<unknown> = Promise.resolve();
 
   private _notebookPanel?: NotebookPanel;
   private _sandboxContext?: DocumentRegistry.IContext<INotebookModel>;
+  private _savedWidgetPanel?: NotebookPanel;
+  private _savedWidgets?: IWidgetManagerState;
 
   private _isDisposed = false;
   private _manager: ServiceManager.IManager;
@@ -448,5 +501,18 @@ namespace Private {
     for (let i = 0; i < elements.length; i++) {
       elements[i].remove();
     }
+  }
+
+  /**
+   * Whether every widget in the outputs has a saved state.
+   */
+  export function hasSavedState(
+    outputs: IOutput[],
+    widgets?: IWidgetManagerState
+  ): boolean {
+    return outputs.every(output => {
+      const view = (output.data as any)?.[WIDGET_VIEW_MIMETYPE];
+      return !view || Boolean(widgets?.state[view.model_id]);
+    });
   }
 }

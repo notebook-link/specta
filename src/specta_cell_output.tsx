@@ -16,12 +16,14 @@ export class SpectaCellOutput extends Panel {
     cellIdentity,
     cell,
     sourceCell,
+    savedOutput,
     info,
     cellConfig
   }: {
     cellIdentity: string;
     cell: Widget;
     sourceCell?: Widget;
+    savedOutput?: Widget;
     info: ICellInfo;
     cellConfig: Required<ISpectaCellConfig>;
   }) {
@@ -49,7 +51,21 @@ export class SpectaCellOutput extends Panel {
     this.cellIdentity = cellIdentity;
     this._info = info ?? {};
     if (info.cellModel?.cell_type === 'code') {
-      if (showOutput) {
+      if (savedOutput) {
+        savedOutput.addClass('specta-item-widget');
+        // Fades in from the saved output when shown
+        cell.addClass('specta-kernel-output');
+        cell.hide();
+        const saved = new Panel();
+        saved.addClass('specta-saved-output');
+        saved.addWidget(savedOutput);
+        const spinner = new Widget();
+        spinner.addClass('specta-saved-output-spinner');
+        spinner.node.title = 'Executing cell';
+        saved.addWidget(spinner);
+        content.addWidget(saved);
+        this._placeholder = saved;
+      } else if (showOutput) {
         this._placeholder = ReactWidget.create(<RandomSkeleton />);
         this._placeholder.addClass('specta-cell-placeholder');
         this.addWidget(this._placeholder);
@@ -72,6 +88,7 @@ export class SpectaCellOutput extends Panel {
     if (this._placeholder) {
       this._placeholder?.dispose();
     }
+    this._cellOutput.show();
   }
 
   private _info: ICellInfo = {};
