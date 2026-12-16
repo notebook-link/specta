@@ -237,3 +237,36 @@
 .specta-cell-output .jupyter-widgets-disconnected::before {
   display: none !important;
 }
+
+/* Saved output, until the kernel output replaces it */
+.specta-saved-output {
+  position: relative;
+  pointer-events: none;
+}
+
+.specta-saved-output > .specta-item-widget {
+  opacity: 0.6;
+}
+
+.specta-saved-output-spinner {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--jp-layout-color3);
+  border-top-color: var(--jp-brand-color1);
+  border-radius: 50%;
+  animation: rotate 1s linear infinite;
+  pointer-events: auto;
+}
+
+.specta-kernel-output {
+  animation: specta-fade-in 0.5s ease-out;
+}
+
+@keyframes specta-fade-in {
+  from {
+    opacity: 0.6;
+  }
+}
