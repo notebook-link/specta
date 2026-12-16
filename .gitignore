@@ -143,6 +143,7 @@ build/
 demo/_output
 demo/.jupyterlite.doit.db
 lib/
+style/themes/
 __pycache__
 
 .ipynb_checkpoints/

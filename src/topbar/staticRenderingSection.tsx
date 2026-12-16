@@ -9,13 +9,13 @@ type ISnapshotState = {
   staticRender: boolean;
   enabled: boolean;
 };
-const StatusLine = (props: { children: React.ReactNode }) => (
+export const StatusLine = (props: { children: React.ReactNode }) => (
   <div style={{ flexGrow: 1, display: 'flex', alignItems: 'center' }}>
     {props.children}
   </div>
 );
 
-const formatTimestamp = (timestamp?: number) => {
+export const formatTimestamp = (timestamp?: number) => {
   if (!timestamp) {
     return 'Unavailable';
   }
@@ -225,7 +225,7 @@ export const StaticRenderingSection = (props: {
             style={{
               cursor:
                 snapshotStatus === 'not-exist' ? 'not-allowed' : 'pointer',
-              flexGrow: 1,
+              flex: 1,
               opacity: snapshotStatus === 'not-exist' ? 0.5 : 1
             }}
           >
@@ -239,7 +239,7 @@ export const StaticRenderingSection = (props: {
                 isStaticRendering || creatingSnapshot
                   ? 'not-allowed'
                   : 'pointer',
-              flexGrow: 1,
+              flex: 1,
               opacity: isStaticRendering || creatingSnapshot ? 0.5 : 1
             }}
             disabled={isStaticRendering || creatingSnapshot}
