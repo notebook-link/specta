@@ -169,6 +169,10 @@
   padding: 0 !important;
 }
 
+.specta-config-dialog .jp-select-wrapper {
+  background-color: transparent;
+}
+
 .specta-config-arrow {
   position: absolute;
   top: -8px;
