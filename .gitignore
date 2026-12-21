@@ -146,3 +146,9 @@ lib/
 __pycache__
 
 .ipynb_checkpoints/
+# UI tests
+ui-tests/dist
+ui-tests/.jupyterlite.doit.db
+ui-tests/test-results
+ui-tests/playwright-report
+ui-tests/blob-report

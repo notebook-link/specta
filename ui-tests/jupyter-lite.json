@@ -1,0 +1,13 @@
+{
+  "jupyter-lite-schema-version": 0,
+  "jupyter-config-data": {
+    "enableMemoryStorage": true,
+    "contentsStorageDrivers": ["memoryStorageDriver"],
+    "spectaConfig": {
+      "topBar": {
+        "title": "Specta UI tests"
+      },
+      "defaultLayout": "article"
+    }
+  }
+}

@@ -53,6 +53,31 @@ jobs:
           set -eux
           npm run build:demo
 
+      - name: Install UI tests dependencies
+        shell: bash -l {0}
+        working-directory: ui-tests
+        run: |
+          set -eux
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run UI tests
+        shell: bash -l {0}
+        working-directory: ui-tests
+        run: |
+          set -eux
+          npm run build
+          npm test
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: specta-playwright-report
+          path: |
+            ui-tests/test-results
+            ui-tests/playwright-report
+
       - name: Upload artifact
         id: upload-jupyterlite-artifact
         uses: actions/upload-pages-artifact@v3
