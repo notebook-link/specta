@@ -39,10 +39,9 @@ import {
   WIDGET_STATE_MIMETYPE,
   WIDGET_VIEW_MIMETYPE,
   parseSnapshot,
-  readHtmlHash,
-  renderHtml,
   snapshotHash
 } from './snapshot';
+import { readHtmlHash, renderHtml } from './export/html';
 
 import { ISignal, Signal } from '@lumino/signaling';
 import { INotebookContent, IOutput } from '@jupyterlab/nbformat';
@@ -106,8 +105,7 @@ export class AppModel implements IAppModel {
     this._isDisposed = true;
     this._sandboxContext?.dispose();
     this._notebookPanel?.dispose();
-    this._savedWidgetPanel?.context.dispose();
-    this._savedWidgetPanel?.dispose();
+    this.disposeSavedWidgets();
     Signal.clearData(this);
   }
 
@@ -184,7 +182,17 @@ export class AppModel implements IAppModel {
       });
       (this.options.tracker as any).add(this._notebookPanel);
       // Render the saved outputs while the kernel starts
-      this._sessionReady = this._sandboxContext.sessionContext.initialize();
+      const executionDelay = this.options.spectaConfig.executionDelay;
+      this._sessionReady = this._sandboxContext.sessionContext
+        .initialize()
+        .then(async () => {
+          if (executionDelay) {
+            console.log(`Waiting for ${executionDelay}ms`);
+            await new Promise(resolve =>
+              setTimeout(resolve, parseInt(executionDelay + ''))
+            );
+          }
+        });
       const widgets = this._sandboxContext.model.getMetadata('widgets');
       if (widgets?.[WIDGET_STATE_MIMETYPE]) {
         // Render saved widgets from their saved state, like static rendering
@@ -416,7 +424,8 @@ export class AppModel implements IAppModel {
       node,
       outputs,
       title: PathExt.basename(this._filePath),
-      hash: this._documentHash()
+      hash: this._documentHash(),
+      cdnUrl: this.options.spectaConfig.exportCDNUrl
     });
     await this._manager.contents.save(this._htmlPath(), {
       type: 'file',
@@ -457,6 +466,13 @@ export class AppModel implements IAppModel {
     await this.options.context.save();
     this.options.context.model.dirty = false;
     this._snapshotChanged.emit();
+  }
+
+  disposeSavedWidgets(): void {
+    this._savedWidgetPanel?.context.dispose();
+    this._savedWidgetPanel?.dispose();
+    this._savedWidgetPanel = undefined;
+    this._savedWidgets = undefined;
   }
 
   private _documentHash(): string {
@@ -568,7 +584,7 @@ namespace Private {
   ): boolean {
     return outputs.every(output => {
       const view = (output.data as any)?.[WIDGET_VIEW_MIMETYPE];
-      return !view || Boolean(widgets?.state[view.model_id]);
+      return !view || Boolean(widgets?.state?.[view.model_id]);
     });
   }
 }

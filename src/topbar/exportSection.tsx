@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 
 import { IAppWidget, ISpectaHtmlStatus } from '../token';
-import { showDialog, Dialog } from '@jupyterlab/apputils';
+import { showDialog, showErrorMessage, Dialog } from '@jupyterlab/apputils';
 import { formatTimestamp, StatusLine } from './staticRenderingSection';
 
 export const ExportSection = (props: {
@@ -14,6 +14,7 @@ export const ExportSection = (props: {
   const [savingHtml, setSavingHtml] = useState(false);
   const status = htmlStatus?.status;
   const canDelete = status === 'in-sync' || status === 'out-of-sync';
+  const canSave = !savingHtml && status !== undefined;
 
   const readHtmlStatus = useCallback(async () => {
     setHtmlStatus(await model.htmlStatus());
@@ -52,12 +53,16 @@ export const ExportSection = (props: {
     if (!confirmed) {
       return;
     }
-    await model.deleteHtmlFile();
+    try {
+      await model.deleteHtmlFile();
+    } catch (error) {
+      void showErrorMessage('Failed to delete the HTML page', error as Error);
+    }
     await readHtmlStatus();
   }, [model, canDelete, askConfirmation, readHtmlStatus]);
 
   const saveHtml = useCallback(async () => {
-    if (savingHtml) {
+    if (!canSave) {
       return;
     }
     if (status === 'not-specta') {
@@ -76,11 +81,13 @@ export const ExportSection = (props: {
     setSavingHtml(true);
     try {
       await spectaWidget.saveHtml();
+    } catch (error) {
+      void showErrorMessage('Failed to save the HTML page', error as Error);
     } finally {
       setSavingHtml(false);
     }
     await readHtmlStatus();
-  }, [spectaWidget, savingHtml, status, askConfirmation, readHtmlStatus]);
+  }, [spectaWidget, canSave, status, askConfirmation, readHtmlStatus]);
 
   return (
     <div>
@@ -133,11 +140,11 @@ export const ExportSection = (props: {
             className="jp-mod-styled jp-mod-accept"
             onClick={saveHtml}
             style={{
-              cursor: savingHtml ? 'not-allowed' : 'pointer',
+              cursor: canSave ? 'pointer' : 'not-allowed',
               flex: 1,
-              opacity: savingHtml ? 0.5 : 1
+              opacity: canSave ? 1 : 0.5
             }}
-            disabled={savingHtml}
+            disabled={!canSave}
           >
             {savingHtml ? 'Saving...' : 'Save HTML page'}
           </button>

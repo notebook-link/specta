@@ -59,6 +59,7 @@ export interface ISpectaAppConfig {
   executionDelay?: number;
   uiSwitcherOptions?: IUiOption[];
   enableStaticRendering?: boolean;
+  exportCDNUrl?: string;
   labConfig?: {
     setSingleMode?: boolean;
     hideLeftPanel?: boolean;
@@ -229,6 +230,10 @@ export interface IAppModel extends IDisposable {
    * Delete the HTML page.
    */
   deleteHtmlFile(): Promise<void>;
+  /**
+   * Dispose the output rendered by the saved state
+   */
+  disposeSavedWidgets(): void;
 }
 
 export interface IAppWidget extends Widget {

@@ -1,7 +1,7 @@
-// Built as a file, imported as its URL
-declare module '*.html' {
-  const url: string;
-  export default url;
+// Built as text
+declare module '*.tpl' {
+  const text: string;
+  export default text;
 }
 
 // Built as text

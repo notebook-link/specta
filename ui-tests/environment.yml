@@ -4,3 +4,6 @@ channels:
   - https://prefix.dev/conda-forge
 dependencies:
   - xeus-python
+  - ipywidgets
+  - ipecharts
+  - numpy

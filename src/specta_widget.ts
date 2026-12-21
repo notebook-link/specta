@@ -39,15 +39,7 @@ export class AppWidget extends Panel implements IAppWidget {
     }
 
     this._model.initialize().then(async () => {
-      let waitTime = this._spectaAppConfig.executionDelay;
-      if (!waitTime) {
-        waitTime = 100;
-      } else {
-        console.log(`Waiting for ${waitTime}ms`);
-      }
-      await new Promise(resolve =>
-        setTimeout(resolve, parseInt(waitTime + ''))
-      );
+      await new Promise(resolve => setTimeout(resolve, 100));
       await this.render();
       emitResizeEvent();
     });
@@ -149,6 +141,12 @@ export class AppWidget extends Panel implements IAppWidget {
       readyCallback,
       spectaConfig: this._spectaAppConfig
     });
+    const outputsRef = this._outputs;
+    Promise.all(outputsRef.map(it => it.executionDone)).then(() => {
+      if (outputsRef === this._outputs) {
+        this._model.disposeSavedWidgets();
+      }
+    });
   }
 
   async rerender(newCells?: CellList): Promise<void> {
@@ -219,7 +217,9 @@ export class AppWidget extends Panel implements IAppWidget {
     const outputs = this._outputs;
     await Promise.all(outputs.map(el => el.executionDone));
     if (outputs !== this._outputs) {
-      return;
+      throw new Error(
+        'The preview changed while saving the HTML page. Please try again.'
+      );
     }
     await nextFrame();
     await this._model.saveHtmlToFile(this._host.node, outputs);
