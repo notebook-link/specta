@@ -8,7 +8,11 @@ export default defineConfig({
   // Starting the WebAssembly kernel can be slow on CI
   timeout: 120 * 1000,
   expect: {
-    timeout: 60 * 1000
+    timeout: 60 * 1000,
+    toHaveScreenshot: {
+      // Absorb small anti-aliasing differences between runs
+      maxDiffPixelRatio: 0.01
+    }
   },
   retries: process.env.CI ? 1 : 0,
   forbidOnly: !!process.env.CI,

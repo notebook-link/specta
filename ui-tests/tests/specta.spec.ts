@@ -40,4 +40,18 @@ test.describe('Specta', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('matches the reference screenshot', async ({ page }) => {
+    await page.goto('specta/index.html?path=test.ipynb');
+
+    // Wait for the kernel to have run the cell, so the page is fully rendered
+    await expect(
+      page.locator('.jp-OutputArea-output').getByText('Hello from specta!')
+    ).toBeVisible();
+
+    await expect(page).toHaveScreenshot('notebook-article.png', {
+      // The kernel status indicator changes while the kernel is busy
+      mask: [page.locator('.jp-Statusbar-ProgressCircle')]
+    });
+  });
 });

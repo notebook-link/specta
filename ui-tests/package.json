@@ -7,6 +7,7 @@
         "build": "rm -rf dist .jupyterlite.doit.db && jupyter lite build --contents contents --output-dir dist",
         "start": "python -m http.server --bind 127.0.0.1 --directory dist 8000",
         "test": "playwright test",
+        "test:update": "playwright test --update-snapshots",
         "test:debug": "PWDEBUG=1 playwright test",
         "test:report": "playwright show-report"
     },
