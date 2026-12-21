@@ -70,8 +70,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - jupyterlite: '0.7'
-            packages: 'jupyterlite-core~=0.7.0 jupyterlite-xeus'
           - jupyterlite: '0.8'
             packages: 'jupyterlite-core~=0.8.0 jupyterlite-xeus'
           - jupyterlite: '0.9'
