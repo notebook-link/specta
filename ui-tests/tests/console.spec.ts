@@ -10,14 +10,30 @@ const KNOWN_MESSAGES = [
 ];
 
 /**
- * Collect page errors, console errors and shared package version warnings,
- * which show when Specta and the JupyterLite it runs in don't match.
+ * The path of a file under the app's folder, `/specta/top.jpeg` gives
+ * `top.jpeg`.
  */
-function trackConsole(page: Page): string[] {
+function appPath(url: string): string {
+  return new URL(url).pathname.split('/').slice(2).join('/');
+}
+
+/**
+ * Collect page errors, console errors, shared package version warnings,
+ * which show when Specta and the JupyterLite it runs in don't match, and
+ * files that fail to load. Call the result to read them.
+ */
+function trackConsole(page: Page): () => string[] {
   const problems: string[] = [];
+  const failed: string[] = [];
+  const loadedFiles = new Set<string>();
+
   page.on('pageerror', error => problems.push(`page error: ${error.message}`));
   page.on('console', message => {
     const text = message.text();
+    // Failed files are checked from the responses, which have their address
+    if (text.startsWith('Failed to load resource')) {
+      return;
+    }
     const reported =
       message.type() === 'error' ||
       (message.type() === 'warning' &&
@@ -26,7 +42,28 @@ function trackConsole(page: Page): string[] {
       problems.push(`${message.type()}: ${text}`);
     }
   });
-  return problems;
+  page.on('requestfailed', request => {
+    // Requests the page cancels itself are not failures
+    if (request.failure()?.errorText !== 'net::ERR_ABORTED') {
+      problems.push(`request failed: ${request.url()}`);
+    }
+  });
+  page.on('response', response => {
+    if (response.status() >= 400) {
+      failed.push(response.url());
+    } else if (new URL(response.url()).pathname.startsWith('/files/')) {
+      loadedFiles.add(appPath(response.url()));
+    }
+  });
+
+  return () => [
+    ...problems,
+    // A rendered Markdown image first loads its link relative to the page,
+    // then JupyterLab points it to the file
+    ...failed
+      .filter(url => !loadedFiles.has(appPath(url)))
+      .map(url => `failed to load: ${url}`)
+  ];
 }
 
 /**
@@ -49,7 +86,7 @@ test.describe('Console', () => {
     await expect(page.locator('.specta-file-browser')).toBeVisible();
     await page.waitForTimeout(2000);
 
-    expect(problems).toEqual([]);
+    expect(problems()).toEqual([]);
   });
 
   for (const path of [
@@ -64,7 +101,7 @@ test.describe('Console', () => {
       await page.goto(`specta/index.html?path=${path}`);
       await waitForCells(page);
 
-      expect(problems).toEqual([]);
+      expect(problems()).toEqual([]);
     });
   }
 
@@ -84,6 +121,6 @@ test.describe('Console', () => {
     ).toBeVisible();
     await page.waitForTimeout(2000);
 
-    expect(problems).toEqual([]);
+    expect(problems()).toEqual([]);
   });
 });
