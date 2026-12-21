@@ -7,7 +7,12 @@
       "topBar": {
         "title": "Specta UI tests"
       },
-      "defaultLayout": "article"
+      "defaultLayout": "article",
+      "perFileConfig": {
+        "saved-widgets.ipynb": { "executionDelay": 3000 },
+        "blog.ipynb": { "hideTopbar": false, "defaultLayout": "article" },
+        "slides.ipynb": { "hideTopbar": true, "slidesTheme": "sky" }
+      }
     }
   }
 }
