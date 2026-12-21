@@ -1,0 +1,71 @@
+name: Update Playwright Snapshots
+
+# Comment "please update snapshots" on a pull request to regenerate the UI tests
+# reference screenshots and push them to the pull request branch.
+
+on:
+  issue_comment:
+    types: [created, edited]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-snapshots:
+    # Only start for comments on pull requests, from the repository owners, organization
+    # members and collaborators: this job runs the pull request code with a write token.
+    # update-snapshots-checkout checks the commenter's association again through the API.
+    if: >
+      github.event.issue.pull_request &&
+      contains(github.event.comment.body, 'please update snapshots') &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checks the commenter's rights, reacts to the comment, refuses to run if the pull
+      # request was pushed after the comment, then checks out the pull request head
+      # and verifies it is the commit that was there when the comment was posted
+      - uses: jupyterlab/maintainer-tools/.github/actions/update-snapshots-checkout@671111fac0b243881046be79ceaec7f7072f7089 # v1.3.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Conda environment with Micromamba
+        uses: mamba-org/setup-micromamba@v3
+        with:
+          micromamba-version: '2.3.2-0'
+          environment-name: build-env
+          create-args: >-
+            python=3.12
+            pip=24.0
+            jupyterlab
+            ipywidgets
+            nodejs=20
+
+      - name: Install dependencies
+        shell: bash -l {0}
+        run: python -m pip install -U "jupyterlite-core==0.9.0" "jupyterlite-xeus==8.0.0" "jupyter-builder>=1.2.2"
+
+      - name: Build and install the extension
+        shell: bash -l {0}
+        run: |
+          set -eux
+          npm install
+          npm run build:all:dev
+          python -m pip install -e .
+
+      - name: Build the UI tests lite site
+        shell: bash -l {0}
+        working-directory: ui-tests
+        run: |
+          set -eux
+          npm ci
+          npm run build
+
+      - uses: jupyterlab/maintainer-tools/.github/actions/update-snapshots@671111fac0b243881046be79ceaec7f7072f7089 # v1.3.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          # Playwright starts the server serving the lite site
+          start_server_script: 'null'
+          test_folder: ui-tests
+          npm_client: npm
