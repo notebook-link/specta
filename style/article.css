@@ -107,6 +107,16 @@
     line-height: 1.4 !important;
   }
 
+  .jp-OutputArea-output pre {
+    margin-top: 0 !important;
+  }
+
+  .jp-OutputArea-output img,
+  .jp-OutputArea-output table {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
   pre code {
     color: #222;
     background-color: transparent !important;

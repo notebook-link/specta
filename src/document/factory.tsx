@@ -115,6 +115,7 @@ export class NotebookGridWidgetFactory extends ABCWidgetFactory<
 
       if (spectaWidget) {
         content.addWidget(spectaWidget);
+        widget.setAppWidget(spectaWidget);
       }
     });
 

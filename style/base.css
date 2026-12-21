@@ -52,6 +52,21 @@
   left: calc(50% - 52px);
   color: var(--jp-ui-font-color1) !important;
 }
+.specta-export-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  background-color: color-mix(in srgb, var(--jp-layout-color1) 70%, transparent);
+}
+.specta-export-overlay .specta-loader {
+  position: absolute;
+}
+.specta-export-overlay .specta-loading-indicator-text {
+  top: calc(50% + 90px);
+  left: 0;
+  width: 100%;
+  text-align: center;
+}
 .specta-app-widget {
   display: flex;
   flex-grow: 1;
