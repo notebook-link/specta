@@ -15,6 +15,7 @@
     "files": [
         "lib/**/*.{d.ts,eot,gif,html,jpg,js,js.map,json,png,svg,woff2,ttf}",
         "style/**/*.{css,js,eot,gif,html,jpg,json,png,svg,woff2,ttf}",
+        "src/export/*.tpl",
         "dist/**/*.{js,js.map,.txt}",
         "schema/*.json"
     ],
@@ -257,6 +258,7 @@
     "jupyterlab": {
         "extension": true,
         "outputDir": "specta/labextension",
-        "schemaDir": "schema"
+        "schemaDir": "schema",
+        "webpackConfig": "./rspack.config.js"
     }
 }

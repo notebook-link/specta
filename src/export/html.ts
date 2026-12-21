@@ -1,22 +1,19 @@
 import { PageConfig, URLExt } from '@jupyterlab/coreutils';
 import { SimplifiedOutputArea } from '@jupyterlab/outputarea';
 
-import templateUrl from '../../style/page.html';
+import template from '../../src/export/page.html.tpl';
+import widgetsTemplate from '../../src/export/widgets.html.tpl';
 import darkTheme from '../../style/themes/dark.raw.css';
 import lightTheme from '../../style/themes/light.raw.css';
 import type { SpectaCellOutput } from '../specta_cell_output';
-import { collectWidgetState } from './capture';
 import {
+  collectWidgetState,
   IWidgetManagerState,
-  WIDGET_STATE_MIMETYPE,
   WIDGET_VIEW_MIMETYPE
-} from './format';
+} from '../snapshot';
 
-// The scripts ipywidgets' "Embed widgets" uses
-const REQUIREJS_URL =
-  'https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js';
-const EMBED_DIR =
-  'https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/';
+// Where the page loads its scripts and fonts from, an npm CDN
+const DEFAULT_CDN_URL = 'https://cdn.jsdelivr.net/npm/';
 
 /**
  * Turn a rendered Specta view into an HTML page.
@@ -26,46 +23,47 @@ export async function renderHtml(options: {
   outputs: SpectaCellOutput[];
   title: string;
   hash: string;
+  cdnUrl?: string;
 }): Promise<string> {
   const { node, outputs, title, hash } = options;
+  const cdn = options.cdnUrl ?? DEFAULT_CDN_URL;
   const clone = node.cloneNode(true) as HTMLElement;
   Private.copyCanvases(node, clone);
   const widgetState = await Private.restoreOutputs(node, clone, outputs);
   const { common, themes } = Private.captureThemes();
-  const response = await fetch(templateUrl);
-  if (!response.ok) {
-    throw new Error(`Failed to read the page template: ${response.status}`);
-  }
+  const [saved, other] = themes;
 
-  const styles = [
-    '<style>',
-    ...Private.css(common),
-    'html, body { height: auto; overflow: auto; }',
-    `body { background: ${Private.background(node)} !important; }`,
-    '</style>',
-    ...themes.map((theme, index) => Private.themeStyle(theme, !index))
-  ];
   const scripts = widgetState
-    ? [
-        `<script src="${REQUIREJS_URL}"></script>`,
-        `<script>require.config({ baseUrl: '${EMBED_DIR}' });</script>`,
-        `<script src="${EMBED_DIR}embed-amd.js"></script>`,
-        Private.script(WIDGET_STATE_MIMETYPE, widgetState)
-      ]
-    : [];
+    ? Private.fill(widgetsTemplate, {
+        cdn,
+        widgetState: Private.json(widgetState)
+      })
+    : '';
 
   const html = Private.readAttributes(document.documentElement);
   delete html.style;
 
-  return Private.fill(await response.text(), {
+  // JupyterLab's base styles, the fonts among them, only apply inside it
+  const body = { ...saved.body };
+  body.class = body.class
+    ? `${body.class} jp-ThemedContainer`
+    : 'jp-ThemedContainer';
+
+  return Private.fill(template, {
     htmlAttributes: Private.attributes(html),
     hash,
+    cdn,
     title: Private.escape(title),
-    styles: styles.join('\n'),
-    scripts: scripts.join('\n'),
-    bodyAttributes: Private.attributes(themes[0].body),
+    styles: Private.css(common).join('\n'),
+    background: Private.background(node),
+    savedTheme: saved.name,
+    savedThemeRules: saved.rules.join('\n'),
+    otherTheme: other.name,
+    otherThemeRules: other.rules.join('\n'),
+    scripts,
+    bodyAttributes: Private.attributes(body),
     content: clone.outerHTML,
-    themeScript: themes.length > 1 ? Private.themeScript(themes) : ''
+    themes: Private.json(Private.themeBodies(themes))
   });
 }
 
@@ -184,42 +182,13 @@ namespace Private {
     return { common, themes };
   }
 
-  // Only the saved theme shows until the page script picks one
-  export function themeStyle(theme: ITheme, saved: boolean): string {
-    const media = saved ? '' : ' media="not all"';
-    return `<style data-theme="${theme.name}"${media}>\n${theme.rules.join('\n')}\n</style>`;
-  }
-
-  // Shows the theme the host asks for, like JupyterLite
-  export function themeScript(themes: ITheme[]): string {
+  // The body attributes of each theme, for the page script to switch to
+  export function themeBodies(
+    themes: ITheme[]
+  ): Record<string, Record<string, string>> {
     const bodies: Record<string, Record<string, string>> = {};
     themes.forEach(theme => (bodies[theme.name] = theme.body));
-    return `<script>(${followTheme})(${json(bodies)})</script>`;
-  }
-
-  // Runs in the page
-  export function followTheme(
-    bodies: Record<string, Record<string, string>>
-  ): void {
-    const show = (theme: string | null) => {
-      if (!theme || !bodies[theme]) {
-        return;
-      }
-      document
-        .querySelectorAll<HTMLStyleElement>('style[data-theme]')
-        .forEach(style => {
-          style.media = style.dataset.theme === theme ? 'all' : 'not all';
-        });
-      for (const [name, value] of Object.entries(bodies[theme])) {
-        document.body.setAttribute(name, value);
-      }
-    };
-    show(new URLSearchParams(location.hash.slice(1)).get('theme'));
-    window.addEventListener('message', event => {
-      if (event.data?.type === 'THEME_CHANGED') {
-        show(event.data.resolvedTheme);
-      }
-    });
+    return bodies;
   }
 
   export function css(sheets: CSSStyleSheet[]): string[] {
@@ -236,7 +205,15 @@ namespace Private {
       (a, b) =>
         Number(b instanceof CSSImportRule) - Number(a instanceof CSSImportRule)
     );
-    return rules.map(rule => rule.cssText);
+    return rules.filter(rule => !isMathJaxFont(rule)).map(rule => rule.cssText);
+  }
+
+  // The page template has the MathJax fonts, from the CDN
+  export function isMathJaxFont(rule: CSSRule): boolean {
+    return (
+      rule instanceof CSSFontFaceRule &&
+      /^["']?MJX/.test(rule.style.getPropertyValue('font-family'))
+    );
   }
 
   export function background(node: Element): string {

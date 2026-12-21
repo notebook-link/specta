@@ -59,6 +59,7 @@ export interface ISpectaAppConfig {
   executionDelay?: number;
   uiSwitcherOptions?: IUiOption[];
   enableStaticRendering?: boolean;
+  exportCDNUrl?: string;
   labConfig?: {
     setSingleMode?: boolean;
     hideLeftPanel?: boolean;

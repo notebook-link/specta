@@ -217,7 +217,9 @@ export class AppWidget extends Panel implements IAppWidget {
     const outputs = this._outputs;
     await Promise.all(outputs.map(el => el.executionDone));
     if (outputs !== this._outputs) {
-      return;
+      throw new Error(
+        'The preview changed while saving the HTML page. Please try again.'
+      );
     }
     await nextFrame();
     await this._model.saveHtmlToFile(this._host.node, outputs);

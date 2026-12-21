@@ -39,10 +39,9 @@ import {
   WIDGET_STATE_MIMETYPE,
   WIDGET_VIEW_MIMETYPE,
   parseSnapshot,
-  readHtmlHash,
-  renderHtml,
   snapshotHash
 } from './snapshot';
+import { readHtmlHash, renderHtml } from './export/html';
 
 import { ISignal, Signal } from '@lumino/signaling';
 import { INotebookContent, IOutput } from '@jupyterlab/nbformat';
@@ -425,7 +424,8 @@ export class AppModel implements IAppModel {
       node,
       outputs,
       title: PathExt.basename(this._filePath),
-      hash: this._documentHash()
+      hash: this._documentHash(),
+      cdnUrl: this.options.spectaConfig.exportCDNUrl
     });
     await this._manager.contents.save(this._htmlPath(), {
       type: 'file',
