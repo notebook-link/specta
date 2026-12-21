@@ -56,7 +56,11 @@
   position: absolute;
   inset: 0;
   z-index: 100;
-  background-color: color-mix(in srgb, var(--jp-layout-color1) 70%, transparent);
+  background-color: color-mix(
+    in srgb,
+    var(--jp-layout-color1) 70%,
+    transparent
+  );
 }
 .specta-export-overlay .specta-loader {
   position: absolute;
