@@ -229,6 +229,10 @@ export interface IAppModel extends IDisposable {
    * Delete the HTML page.
    */
   deleteHtmlFile(): Promise<void>;
+  /**
+   * Dispose the output rendered by the saved state
+   */
+  disposeSavedWidgets(): void;
 }
 
 export interface IAppWidget extends Widget {

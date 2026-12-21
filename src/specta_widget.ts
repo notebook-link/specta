@@ -39,15 +39,7 @@ export class AppWidget extends Panel implements IAppWidget {
     }
 
     this._model.initialize().then(async () => {
-      let waitTime = this._spectaAppConfig.executionDelay;
-      if (!waitTime) {
-        waitTime = 100;
-      } else {
-        console.log(`Waiting for ${waitTime}ms`);
-      }
-      await new Promise(resolve =>
-        setTimeout(resolve, parseInt(waitTime + ''))
-      );
+      await new Promise(resolve => setTimeout(resolve, 100));
       await this.render();
       emitResizeEvent();
     });
@@ -148,6 +140,12 @@ export class AppWidget extends Panel implements IAppWidget {
       notebook: this._model.sandboxContext?.model.toJSON() as any,
       readyCallback,
       spectaConfig: this._spectaAppConfig
+    });
+    const outputsRef = this._outputs;
+    Promise.all(outputsRef.map(it => it.executionDone)).then(() => {
+      if (outputsRef === this._outputs) {
+        this._model.disposeSavedWidgets();
+      }
     });
   }
 
