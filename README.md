@@ -50,6 +50,8 @@ pip install specta
 conda install -c conda-forge specta
 ```
 
+Specta's app is built for JupyterLite 0.9.0, the recommended version. Sites built with other JupyterLite versions Specta supports also work, but they may log version warnings in the browser console.
+
 ### Building and serving your app
 
 Once installed, you can build your JupyterLite app, a `specta` app will be included automatically in the output directory of `jupyterlite`:

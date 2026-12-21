@@ -270,6 +270,7 @@
             "@jupyterlite/application-extension:plugin-manager",
             "@jupyterlite/application-extension:translator-connector",
             "@jupyterlite/application-extension:resolver",
+            "@jupyterlite/application-extension:site-drive",
             "@jupyterlite/application-extension:workspaces",
             "@jupyterlite/apputils-extension:kernel-status",
             "@jupyterlite/terminal:client",

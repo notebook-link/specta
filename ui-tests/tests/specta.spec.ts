@@ -21,7 +21,7 @@ async function waitForCells(page: Page, heading: string): Promise<void> {
 }
 
 test.describe('Specta', () => {
-  test('renders the file tree', async ({ page }) => {
+  test('Specta app: renders the file tree', async ({ page }) => {
     const errors = trackPageErrors(page);
 
     await page.goto('specta/');
@@ -33,7 +33,9 @@ test.describe('Specta', () => {
     expect(errors).toEqual([]);
   });
 
-  test('renders a notebook and executes its cells', async ({ page }) => {
+  test('Specta app: renders a notebook and executes its cells', async ({
+    page
+  }) => {
     const errors = trackPageErrors(page);
 
     await page.goto('specta/index.html?path=test.ipynb');
@@ -52,7 +54,7 @@ test.describe('Specta', () => {
     expect(errors).toEqual([]);
   });
 
-  test('matches the reference screenshot', async ({ page }) => {
+  test('Specta app: matches the reference screenshot', async ({ page }) => {
     await page.goto('specta/index.html?path=test.ipynb');
 
     // Wait for the kernel to have run the cell, so the page is fully rendered
@@ -66,7 +68,7 @@ test.describe('Specta', () => {
     });
   });
 
-  test('shows saved widgets until the kernel output replaces them', async ({
+  test('Specta app: shows saved widgets until the kernel output replaces them', async ({
     page
   }) => {
     const errors = trackPageErrors(page);
@@ -86,7 +88,9 @@ test.describe('Specta', () => {
     expect(errors).toEqual([]);
   });
 
-  test('matches the blog reference screenshots', async ({ page }) => {
+  test('Specta app: matches the blog reference screenshots', async ({
+    page
+  }) => {
     await page.goto('specta/index.html?path=blog.ipynb');
     await waitForCells(
       page,
@@ -107,7 +111,9 @@ test.describe('Specta', () => {
     }
   });
 
-  test('matches the slides reference screenshots', async ({ page }) => {
+  test('Specta app: matches the slides reference screenshots', async ({
+    page
+  }) => {
     await page.goto('specta/index.html?path=slides.ipynb');
     await waitForCells(page, 'Specta Presentation');
 
@@ -125,7 +131,7 @@ test.describe('Specta', () => {
     await expect(page).toHaveScreenshot('slides-chart.png');
   });
 
-  test('saves the preview as an HTML page', async ({
+  test('JupyterLab preview: saves the notebook as an HTML page', async ({
     page,
     browser
   }, testInfo) => {
