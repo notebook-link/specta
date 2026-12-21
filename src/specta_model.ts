@@ -12,6 +12,7 @@ import {
   IEditorMimeTypeService,
   IEditorServices
 } from '@jupyterlab/codeeditor';
+import { PathExt } from '@jupyterlab/coreutils';
 import { DocumentRegistry } from '@jupyterlab/docregistry';
 import {
   CellList,
@@ -22,7 +23,7 @@ import {
 } from '@jupyterlab/notebook';
 import { OutputAreaModel, SimplifiedOutputArea } from '@jupyterlab/outputarea';
 import { IRenderMimeRegistry } from '@jupyterlab/rendermime';
-import { KernelSpec, ServiceManager } from '@jupyterlab/services';
+import { Contents, KernelSpec, ServiceManager } from '@jupyterlab/services';
 import { PromiseDelegate, UUID } from '@lumino/coreutils';
 
 import {
@@ -38,12 +39,19 @@ import {
   WIDGET_STATE_MIMETYPE,
   WIDGET_VIEW_MIMETYPE,
   parseSnapshot,
+  readHtmlHash,
+  renderHtml,
   snapshotHash
 } from './snapshot';
 
 import { ISignal, Signal } from '@lumino/signaling';
 import { INotebookContent, IOutput } from '@jupyterlab/nbformat';
-import { IAppModel, ISpectaAppConfig, ISpectaSnapshotStatus } from './token';
+import {
+  IAppModel,
+  ISpectaAppConfig,
+  ISpectaHtmlStatus,
+  ISpectaSnapshotStatus
+} from './token';
 
 export class AppModel implements IAppModel {
   constructor(private options: AppModel.IOptions) {
@@ -391,18 +399,54 @@ export class AppModel implements IAppModel {
       return 'not-exist';
     }
 
-    const documentHash = snapshotHash(
-      Array.from(this.options.context.model.cells, cell =>
-        cell.sharedModel.getSource()
-      )
-    );
-    return documentHash === sn.hash ? 'in-sync' : 'out-of-sync';
+    return this._documentHash() === sn.hash ? 'in-sync' : 'out-of-sync';
   }
   async saveSnapshotToMetadata(snapshot: ISpectaSnapshotData): Promise<void> {
     this.options.context.model.setMetadata(SPECTA_SNAPSHOT_KEY, snapshot);
     await this.options.context.save();
     this.options.context.model.dirty = false;
     this._snapshotChanged.emit();
+  }
+
+  async saveHtmlToFile(
+    node: HTMLElement,
+    outputs: SpectaCellOutput[]
+  ): Promise<void> {
+    const content = await renderHtml({
+      node,
+      outputs,
+      title: PathExt.basename(this._filePath),
+      hash: this._documentHash()
+    });
+    await this._manager.contents.save(this._htmlPath(), {
+      type: 'file',
+      format: 'text',
+      content
+    });
+  }
+
+  async htmlStatus(): Promise<ISpectaHtmlStatus> {
+    let file: Contents.IModel;
+    try {
+      file = await this._manager.contents.get(this._htmlPath(), {
+        content: true,
+        format: 'text'
+      });
+    } catch (e) {
+      return { status: 'not-exist' };
+    }
+    const hash = readHtmlHash(file.content);
+    if (hash === null) {
+      return { status: 'not-specta' };
+    }
+    return {
+      status: hash === this._documentHash() ? 'in-sync' : 'out-of-sync',
+      lastModified: file.last_modified
+    };
+  }
+
+  async deleteHtmlFile(): Promise<void> {
+    await this._manager.contents.delete(this._htmlPath());
   }
 
   async deleteSnapshot(): Promise<void> {
@@ -413,6 +457,18 @@ export class AppModel implements IAppModel {
     await this.options.context.save();
     this.options.context.model.dirty = false;
     this._snapshotChanged.emit();
+  }
+
+  private _documentHash(): string {
+    return snapshotHash(
+      Array.from(this.options.context.model.cells, cell =>
+        cell.sharedModel.getSource()
+      )
+    );
+  }
+
+  private _htmlPath(): string {
+    return `${this.options.context.path}.html`;
   }
 
   private _spectaMetadata(): Record<string, any> {

@@ -27,7 +27,7 @@
     },
     "scripts": {
         "clean": "rimraf specta/labextension && rimraf app/specta/build && rimraf specta/app_static",
-        "build:lib": "tsc",
+        "build:lib": "npm run copy:themes && tsc",
         "build:labextension": "jupyter-builder build . && npm run copy:reveal",
         "build:labextension:dev": "jupyter-builder build --development True . && npm run copy:reveal",
         "build:lab": "npm run clean && npm run build:lib && npm run build:labextension",
@@ -38,6 +38,7 @@
         "build:demo": "cd  demo && rm -rf .jupyterlite.doit.db _output && jupyter lite build .",
         "update:demo": "node script/build-dev.mjs",
         "copy:reveal": "node script/copy-reveal.mjs",
+        "copy:themes": "node script/copy-themes.mjs",
         "lint": "npm run lint:prettier && npm run lint:eslint",
         "lint:check": "npm run lint:prettier:check && npm run lint:eslint:check",
         "lint:prettier": "prettier --no-error-on-unmatched-pattern --write \"**/*{.ts,.tsx,.jsx,.css,.json,.md,.yml}\"",

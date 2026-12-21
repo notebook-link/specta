@@ -9,6 +9,7 @@ import {
   ITopbarConfig
 } from '../token';
 import { Widget } from '@lumino/widgets';
+import { ExportSection } from './exportSection';
 import { StaticRenderingSection } from './staticRenderingSection';
 
 const SettingContentImpl = (props: {
@@ -232,11 +233,23 @@ const SettingContentImpl = (props: {
         </div>
       )}
       {props.enableStaticRenderingConfig && (
-        <StaticRenderingSection
-          spectaWidget={props.spectaWidget}
-          isSpectaApp={props.isSpectaApp}
-          setOutsideClickDisabled={props.setOutsideClickDisabled}
-        />
+        <div>
+          <Divider />
+          <StaticRenderingSection
+            spectaWidget={props.spectaWidget}
+            isSpectaApp={props.isSpectaApp}
+            setOutsideClickDisabled={props.setOutsideClickDisabled}
+          />
+        </div>
+      )}
+      {!props.isSpectaApp && props.spectaWidget && (
+        <div>
+          <Divider />
+          <ExportSection
+            spectaWidget={props.spectaWidget}
+            setOutsideClickDisabled={props.setOutsideClickDisabled}
+          />
+        </div>
       )}
       {settingsWidgets && settingsWidgets.length > 0 && (
         <div className="specta-settings-custom-section">

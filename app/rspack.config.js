@@ -266,6 +266,12 @@ module.exports = [
           resourceQuery: /raw/,
           type: 'asset/source'
         },
+        // The template of the HTML page, like in the labextension build
+        {
+          test: /\.html$/,
+          issuer: /\.js$/,
+          type: 'asset/resource'
+        },
         // just keep the woff2 fonts from fontawesome
         {
           test: /fontawesome-free.*\.(svg|eot|ttf|woff)$/,
