@@ -151,7 +151,7 @@ test.describe('Specta', () => {
     ).toHaveText('4.00');
 
     await page.locator('.specta-topbar-right .specta-icon-button').click();
-    await page.getByRole('button', { name: 'Save HTML page' }).click();
+    await page.getByRole('button', { name: 'To HTML' }).click();
     await expect(page.getByText(/Last HTML page/)).toBeVisible();
     expect(errors).toEqual([]);
 

@@ -116,7 +116,9 @@ Static rendering applies to notebooks. Other Jupyter-supported files rendered by
 
 #### Saving an HTML page
 
-The **Export** section of the settings dialog has a **Save HTML page** button. It waits for the notebook to finish executing, then saves a static copy of the rendered document next to the notebook, with the same name followed by `.html` (`analysis.ipynb` → `analysis.ipynb.html`). A page Specta saved before is replaced; if a file with that name was not saved by Specta, Specta asks before replacing it. **Delete page** removes a page Specta saved.
+The **Export** section of the settings dialog has a **To HTML** button. It waits for the notebook to finish executing, then saves a static copy of the rendered document next to the notebook, with the same name followed by `.html` (`analysis.ipynb` → `analysis.ipynb.html`). A page Specta saved before is replaced; if a file with that name was not saved by Specta, Specta asks before replacing it. **Delete page** removes a page Specta saved.
+
+In JupyterLab, right-clicking a notebook in the file browser and choosing **Export to HTML** does the same without opening the preview yourself: Specta opens it in a tab, saves the page once the notebook has finished executing, and closes the tab.
 
 The page is an HTML file that can be shown to readers instead of running the notebook. Like in static rendering, widgets are rendered from their saved state, so they can be used as long as they don't need the kernel. Like the cache buttons, it is only available in the preview.
 

@@ -7,7 +7,10 @@ import {
 } from '@jupyterlab/notebook';
 import { IRenderMimeRegistry } from '@jupyterlab/rendermime';
 import { ServiceManager } from '@jupyterlab/services';
+import { PromiseDelegate } from '@lumino/coreutils';
 import { Widget } from '@lumino/widgets';
+
+import { IAppWidget } from '../token';
 
 export interface ISpectaOptions {
   manager: ServiceManager;
@@ -25,8 +28,18 @@ export class NotebookSpectaDocWidget extends DocumentWidget<
     super(options);
   }
 
+  get appWidget(): Promise<IAppWidget> {
+    return this._appWidget.promise;
+  }
+
+  setAppWidget(appWidget: IAppWidget): void {
+    this._appWidget.resolve(appWidget);
+  }
+
   dispose(): void {
     this.content.dispose();
     super.dispose();
   }
+
+  private _appWidget = new PromiseDelegate<IAppWidget>();
 }

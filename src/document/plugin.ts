@@ -4,8 +4,12 @@ import {
   JupyterFrontEndPlugin
 } from '@jupyterlab/application';
 import {
+  Dialog,
+  ICommandPalette,
   IThemeManager,
   IWidgetTracker,
+  showDialog,
+  showErrorMessage,
   WidgetTracker
 } from '@jupyterlab/apputils';
 import { IEditorServices } from '@jupyterlab/codeeditor';
@@ -15,6 +19,7 @@ import { IDefaultFileBrowser } from '@jupyterlab/filebrowser';
 import { INotebookTracker, NotebookPanel } from '@jupyterlab/notebook';
 import { IRenderMimeRegistry } from '@jupyterlab/rendermime';
 import { IKernelSpecManager, KernelSpec } from '@jupyterlab/services';
+import { ReadonlyPartialJSONObject } from '@lumino/coreutils';
 import { Widget } from '@lumino/widgets';
 
 import {
@@ -37,6 +42,10 @@ import {
   getSpectaDocInfo,
   openDocument
 } from '../tool';
+import { exportHtmlIcon } from '../components/icon/exportHtml';
+import { NotebookSpectaDocWidget } from './widget';
+
+const SAVE_HTML_COMMAND = 'specta:save-html';
 
 const activate = (
   app: JupyterFrontEnd<ISpectaShell>,
@@ -224,5 +233,97 @@ export const spectaOpener: JupyterFrontEndPlugin<void, ILabShell> = {
         });
       }
     }
+  }
+};
+
+export const spectaExportHtml: JupyterFrontEndPlugin<void> = {
+  id: 'jupyter-specta:export-html',
+  description: 'Export a notebook to an HTML page with Specta',
+  autoStart: true,
+  requires: [IDocumentManager, IDefaultFileBrowser, ISpectaDocTracker],
+  optional: [ICommandPalette],
+  activate: (
+    app: JupyterFrontEnd,
+    docManager: IDocumentManager,
+    defaultBrowser: IDefaultFileBrowser,
+    tracker: IWidgetTracker,
+    palette: ICommandPalette | null
+  ): void => {
+    if (isSpectaApp()) {
+      return;
+    }
+    // The file browser menu exports the selection, the toolbar and the
+    // palette the document in front
+    const exportPath = (args: ReadonlyPartialJSONObject) =>
+      args.fromFileBrowser
+        ? defaultBrowser.selectedItems().next().value?.path
+        : app.shell.currentWidget
+          ? docManager.contextForWidget(app.shell.currentWidget)?.path
+          : undefined;
+    app.commands.addCommand(SAVE_HTML_COMMAND, {
+      label: 'Export to HTML',
+      caption: 'Export to HTML',
+      icon: exportHtmlIcon,
+      isVisible: args => {
+        const path = exportPath(args);
+        return !!path && getSpectaDocInfo(path, app).isSpectaDoc;
+      },
+      execute: async args => {
+        const path = exportPath(args);
+        if (!path) {
+          return;
+        }
+        const { factory } = getSpectaDocInfo(path, app);
+        const widget = docManager.open(path, factory) as
+          NotebookSpectaDocWidget | undefined;
+        if (!widget) {
+          return;
+        }
+        const overlay = new Widget();
+        overlay.addClass('specta-export-overlay');
+        const spinner = document.createElement('div');
+        spinner.className = 'specta-loader';
+        overlay.node.appendChild(spinner);
+        const text = document.createElement('div');
+        text.className = 'specta-loading-indicator-text';
+        text.textContent = 'Exporting the notebook, please wait…';
+        overlay.node.appendChild(text);
+        try {
+          Widget.attach(overlay, widget.node);
+          const appWidget = await widget.appWidget;
+          await appWidget.ready;
+          const { status } = await appWidget.model.htmlStatus();
+          if (status === 'not-specta') {
+            overlay.hide();
+            const response = await showDialog({
+              title: 'Replace HTML file',
+              body: 'The HTML file next to this notebook was not saved by Specta. Do you want to replace it?',
+              buttons: [
+                Dialog.cancelButton(),
+                Dialog.warnButton({ label: 'Replace' })
+              ]
+            });
+            if (!response.button.accept) {
+              return;
+            }
+            overlay.show();
+          }
+          await appWidget.saveHtml();
+        } catch (error) {
+          void showErrorMessage('Failed to save the HTML page', error as Error);
+          return;
+        } finally {
+          overlay.dispose();
+          widget.close();
+        }
+        docManager.openOrReveal(`${path}.html`);
+      }
+    });
+    app.contextMenu.addItem({
+      command: SAVE_HTML_COMMAND,
+      args: { fromFileBrowser: true },
+      selector: '.jp-DirListing-item[data-isdir="false"]'
+    });
+    palette?.addItem({ command: SAVE_HTML_COMMAND, category: 'Specta' });
   }
 };

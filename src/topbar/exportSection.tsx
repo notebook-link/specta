@@ -146,7 +146,7 @@ export const ExportSection = (props: {
             }}
             disabled={!canSave}
           >
-            {savingHtml ? 'Saving...' : 'Save HTML page'}
+            {savingHtml ? 'Saving...' : 'To HTML'}
           </button>
         </div>
       </div>

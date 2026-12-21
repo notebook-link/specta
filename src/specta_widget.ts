@@ -38,11 +38,15 @@ export class AppWidget extends Panel implements IAppWidget {
       this.addSpinner();
     }
 
-    this._model.initialize().then(async () => {
-      await new Promise(resolve => setTimeout(resolve, 100));
-      await this.render();
-      emitResizeEvent();
-    });
+    this._model
+      .initialize()
+      .then(async () => {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        await this.render();
+        emitResizeEvent();
+        this._ready.resolve();
+      })
+      .catch(error => this._ready.reject(error));
     this._layoutRegistry.selectedLayoutChanged.connect(
       this._onSelectedLayoutChanged,
       this

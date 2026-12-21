@@ -1,5 +1,6 @@
 import {
   spectaDocument,
+  spectaExportHtml,
   spectaOpener,
   spectaUiSwitcher,
   spectaUrlFactory
@@ -14,6 +15,7 @@ export * from './token';
 export default [
   spectaDocument,
   spectaOpener,
+  spectaExportHtml,
   spectaLayoutRegistry,
   topbarPlugin,
   appMeta,

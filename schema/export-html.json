@@ -1,0 +1,16 @@
+{
+  "title": "Specta HTML export",
+  "description": "Settings of the Specta HTML export.",
+  "jupyter.lab.toolbars": {
+    "Notebook": [
+      {
+        "name": "specta-export-html",
+        "command": "specta:save-html",
+        "rank": 41
+      }
+    ]
+  },
+  "properties": {},
+  "additionalProperties": false,
+  "type": "object"
+}

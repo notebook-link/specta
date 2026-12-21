@@ -26,8 +26,19 @@ export class SpectaWidgetFactory {
     context: DocumentRegistry.IContext<INotebookModel>;
   }): Promise<IAppWidget> {
     const { context } = options;
+    const { sanitizer } = this._options.rendermime;
     const rendermime = this._options.rendermime.clone({
-      resolver: context.urlResolver
+      resolver: context.urlResolver,
+      // Text outputs are drawn when they arrive, so saving the page right
+      // after the cells finish captures them
+      sanitizer: {
+        sanitize: (dirty, sanitizeOptions) =>
+          sanitizer.sanitize(dirty, sanitizeOptions),
+        getAutolink: () => sanitizer.getAutolink?.() ?? true,
+        getIncrementalAutolink: () => false,
+        allowNamedProperties: sanitizer.allowNamedProperties,
+        allowCommandLinker: sanitizer.allowCommandLinker
+      }
     });
     const spectaConfig = readSpectaConfig({
       nbMetadata: context.model.metadata,
