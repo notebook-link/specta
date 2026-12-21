@@ -2,6 +2,30 @@
 
 <!-- <START NEW CHANGELOG ENTRY> -->
 
+## 0.6.0
+
+([Full Changelog](https://github.com/notebook-link/specta/compare/v0.5.3...58d6ffe970b3e8021b1a669869c22170b40f1f66))
+
+### Enhancements made
+
+- feat: add export command [#79](https://github.com/notebook-link/specta/pull/79) ([@trungleduc](https://github.com/trungleduc))
+- Follow up [#77](https://github.com/notebook-link/specta/pull/77) ([@trungleduc](https://github.com/trungleduc), [@martinRenou](https://github.com/martinRenou))
+- Allow jupyterlite 0.9 and 0.10 [#76](https://github.com/notebook-link/specta/pull/76) ([@martinRenou](https://github.com/martinRenou), [@trungleduc](https://github.com/trungleduc))
+- Remove the white contour around the specta menu dropdowns [#74](https://github.com/notebook-link/specta/pull/74) ([@Yahiewi](https://github.com/Yahiewi), [@trungleduc](https://github.com/trungleduc))
+- feat: Add button to save a notebook as HTML page [#73](https://github.com/notebook-link/specta/pull/73) ([@Yahiewi](https://github.com/Yahiewi), [@trungleduc](https://github.com/trungleduc))
+- feat: Show saved outputs instead of loading animation [#72](https://github.com/notebook-link/specta/pull/72) ([@Yahiewi](https://github.com/Yahiewi), [@trungleduc](https://github.com/trungleduc))
+
+### Contributors to this release
+
+The following people contributed discussions, new ideas, code and documentation contributions, and review.
+See [our definition of contributors](https://github-activity.readthedocs.io/en/latest/use/#how-does-this-tool-define-contributions-in-the-reports).
+
+([GitHub contributors page for this release](https://github.com/notebook-link/specta/graphs/contributors?from=2026-10-09&to=2026-12-21&type=c))
+
+@martinRenou ([activity](https://github.com/search?q=repo%3Anotebook-link%2Fspecta+involves%3AmartinRenou+updated%3A2026-10-09..2026-12-21&type=Issues)) | @trungleduc ([activity](https://github.com/search?q=repo%3Anotebook-link%2Fspecta+involves%3Atrungleduc+updated%3A2026-10-09..2026-12-21&type=Issues)) | @Yahiewi ([activity](https://github.com/search?q=repo%3Anotebook-link%2Fspecta+involves%3AYahiewi+updated%3A2026-10-09..2026-12-21&type=Issues))
+
+<!-- <END NEW CHANGELOG ENTRY> -->
+
 ## 0.5.3
 
 ([Full Changelog](https://github.com/notebook-link/specta/compare/v0.5.2...563ea21daac97765c05629ad547dc16d0ed6d481))
@@ -18,8 +42,6 @@ See [our definition of contributors](https://github-activity.readthedocs.io/en/l
 ([GitHub contributors page for this release](https://github.com/notebook-link/specta/graphs/contributors?from=2026-08-24&to=2026-10-09&type=c))
 
 @SylvainCorlay ([activity](https://github.com/search?q=repo%3Anotebook-link%2Fspecta+involves%3ASylvainCorlay+updated%3A2026-08-24..2026-10-09&type=Issues)) | @trungleduc ([activity](https://github.com/search?q=repo%3Anotebook-link%2Fspecta+involves%3Atrungleduc+updated%3A2026-08-24..2026-10-09&type=Issues)) | @Yahiewi ([activity](https://github.com/search?q=repo%3Anotebook-link%2Fspecta+involves%3AYahiewi+updated%3A2026-08-24..2026-10-09&type=Issues))
-
-<!-- <END NEW CHANGELOG ENTRY> -->
 
 ## 0.5.2
 
