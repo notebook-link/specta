@@ -217,6 +217,7 @@
             "@jupyterlab/application-extension:top-bar",
             "@jupyterlab/application-extension:tree-resolver",
             "@jupyterlab/application-extension:faviconbusy",
+            "@jupyterlab/application-extension:move-widget",
             "@jupyterlab/application:mimedocument",
             "@jupyterlab/application:IRouter",
             "@jupyterlab/apputils-extension:announcements",

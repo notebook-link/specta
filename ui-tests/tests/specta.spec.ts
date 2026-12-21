@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import * as fs from 'fs';
 
 /**
  * Fail the test on any uncaught error in the page.
@@ -122,5 +123,80 @@ test.describe('Specta', () => {
     await page.waitForTimeout(2000);
 
     await expect(page).toHaveScreenshot('slides-chart.png');
+  });
+
+  test('saves the preview as an HTML page', async ({
+    page,
+    browser
+  }, testInfo) => {
+    const errors = trackPageErrors(page);
+    const fileItem = (name: string) =>
+      page.locator('.jp-DirListing-item', {
+        has: page.getByText(name, { exact: true })
+      });
+
+    // The Export section is only in the preview, opened from JupyterLab
+    await page.goto('lab/index.html');
+    await fileItem('html-export.ipynb').click({ button: 'right' });
+    await page.getByText('Open With', { exact: true }).hover();
+    await page.locator('.lm-Menu-itemLabel', { hasText: /^specta$/ }).click();
+    await expect(
+      page.locator('.specta-output-host .widget-readout')
+    ).toHaveText('4.00');
+
+    await page.locator('.specta-topbar-right .specta-icon-button').click();
+    await page.getByRole('button', { name: 'Save HTML page' }).click();
+    await expect(page.getByText(/Last HTML page/)).toBeVisible();
+    expect(errors).toEqual([]);
+
+    // Download the saved page
+    await page.keyboard.press('Escape');
+    await fileItem('html-export.ipynb.html').click({ button: 'right' });
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('.lm-Menu-itemLabel', { hasText: /^Download$/ }).click()
+    ]);
+    const html = fs.readFileSync(await download.path(), 'utf8');
+
+    expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
+    expect(html).toContain('<meta name="specta-hash"');
+    expect(html).toContain('application/vnd.jupyter.widget-state+json');
+    // The MathJax fonts come from the CDN, not from the server that saved it
+    const mathJaxFonts = [
+      ...html.matchAll(/url\(['"]?([^'")]*MathJax_[\w-]+\.woff)/g)
+    ].map(match => match[1]);
+    expect(mathJaxFonts.length).toBeGreaterThan(0);
+    for (const url of mathJaxFonts) {
+      expect(url.startsWith('https://cdn.jsdelivr.net/npm/')).toBe(true);
+    }
+
+    // Open the page on its own
+    const file = testInfo.outputPath('html-export.html');
+    fs.writeFileSync(file, html);
+
+    const saved = await browser.newPage();
+    const savedErrors = trackPageErrors(saved);
+    await saved.goto(`file://${file}`);
+    await expect(
+      saved.getByRole('heading', { name: 'HTML export' })
+    ).toBeVisible();
+    await expect(
+      saved.locator('.jp-MarkdownOutput mjx-container')
+    ).toBeVisible();
+    // Widgets rendered from their saved state, labels typeset with MathJax
+    await expect(saved.locator('.widget-readout')).toHaveText('4.00');
+    await expect(saved.locator('.widget-label .MathJax_CHTML')).toHaveCount(2);
+    await saved.evaluate(() => document.fonts.ready);
+    expect(savedErrors).toEqual([]);
+
+    await expect(saved).toHaveScreenshot('html-export-page.png');
+
+    // The page follows the theme asked in its address
+    const dark = await browser.newPage();
+    await dark.goto(`file://${file}#theme=dark`);
+    await expect(dark.locator('body')).toHaveAttribute(
+      'data-jp-theme-light',
+      'false'
+    );
   });
 });
